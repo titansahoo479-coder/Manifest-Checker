@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Android Manifest Permission Checker Pro</title>
+    
+    <!-- Google Fonts (Outfit Only) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           GLOBAL VARIABLES & RESET
+           ========================================= */
+        :root {
+            --md-sys-color-primary: #005AC1;
+            --md-sys-color-on-primary: #FFFFFF;
+            --md-sys-color-primary-container: #D8E2FF;
+            --md-sys-color-on-primary-container: #001A41;
+            --md-sys-color-secondary: #575E71;
+            --md-sys-color-surface: #FFFFFF;
+            --md-sys-color-surface-variant: #E1E2EC;
+            --md-sys-color-on-surface: #1A1B1F;
+            --md-sys-color-on-surface-variant: #44474F;
+            --md-sys-color-outline: #74777F;
+            --md-sys-color-success: #2E7D32;
+            --md-sys-color-error: #BA1A1A;
+            --md-sys-color-background: #F4F6FA;
+            
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --shadow-1: 0 1px 2px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-2: 0 4px 6px rgba(0,0,0,0.05), 0 10px 15px rgba(0,0,0,0.05);
+            --shadow-3: 0 10px 20px rgba(0,0,0,0.1), 0 20px 40px rgba(0,0,0,0.15);
+            --radius-sm: 8px;
+            --radius-md: 16px;
+            --radius-lg: 28px;
+            --radius-pill: 999px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #E3F2FD 0%, #F4F6FA 50%, #FFFFFF 100%);
+            color: var(--md-sys-color-on-surface);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px 12px 16px; /* Reduced bottom padding to maximize space */
+            overflow-x: hidden;
+            font-weight: 400;
+        }
+
+        /* Decorative Blobs */
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .blob-1 { top: -150px; left: -150px; width: 500px; height: 500px; background: #D8E2FF; }
+        .blob-2 { bottom: -150px; right: -150px; width: 600px; height: 600px; background: #E1E2EC; }
+
+        /* =========================================
+           HEADER
+           ========================================= */
+        header {
+            width: 100%;
+            max-width: 1000px;
+            text-align: center;
+            margin-bottom: 16px; /* Reduced margin to give cards more room */
+            animation: slideDown 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            flex-shrink: 0;
+        }
+
+        .logo-container {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, #005AC1, #003C80);
+            border-radius: 24px;
+            margin-bottom: 12px;
+            box-shadow: 0 12px 24px rgba(0, 90, 193, 0.35);
+        }
+
+        .logo-svg {
+            width: 40px;
+            height: 40px;
+            fill: var(--md-sys-color-on-primary);
+        }
+
+        h1 {
+            font-size: 28px; 
+            font-weight: 800;
+            color: var(--md-sys-color-on-surface);
+            letter-spacing: -1px;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--md-sys-color-on-surface-variant);
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+            padding: 6px 16px;
+            border-radius: var(--radius-pill);
+            box-shadow: var(--shadow-1);
+        }
+
+        .subtitle::before, .subtitle::after {
+            content: '•';
+            font-weight: bold;
+            opacity: 0.6;
+        }
+
+        /* =========================================
+           MAIN LAYOUT & CARDS
+           ========================================= */
+        main {
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            flex: 1; /* Fills remaining vertical space */
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow-2);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+            height: 100%; /* Ensures card fills the flex container */
+        }
+
+        /* Animation for Output Card */
+        .card-output-hidden {
+            display: none;
+        }
+
+        .card-output-visible {
+            display: flex;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--md-sys-color-surface-variant);
+            border-radius: var(--radius-sm);
+            color: var(--md-sys-color-primary);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--md-sys-color-on-surface);
+            letter-spacing: -0.3px;
+        }
+
+        /* =========================================
+           EDITOR TEXTAREA
+           ========================================= */
+        .editor-wrapper {
+            position: relative;
+            flex: 1; /* Makes textarea take up all available card space */
+            background: rgba(255, 255, 255, 0.8);
+            border: 1.5px solid var(--md-sys-color-outline);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            transition: all 0.2s;
+            min-height: 200px; /* Fallback minimum height */
+            display: flex; /* Added to ensure textarea stretches */
+        }
+
+        .editor-wrapper:focus-within {
+            border-color: var(--md-sys-color-primary);
+            box-shadow: 0 0 0 4px rgba(0, 90, 193, 0.1);
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            flex: 1; /* Stretches fully */
+            padding: 14px;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #1A1B1F;
+            resize: none;
+            white-space: pre;
+            overflow-wrap: normal;
+            overflow-y: auto; /* Scroll inside if text is long */
+            overflow-x: auto;
+            font-weight: 400;
+        }
+
+        textarea[readonly] {
+            background: rgba(245, 245, 245, 0.6);
+            color: #333;
+            cursor: default;
+        }
+
+        textarea::placeholder {
+            color: #888;
+            font-style: italic;
+            font-weight: 300;
+        }
+
+        /* =========================================
+           BUTTONS
+           ========================================= */
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 100px;
+            padding: 12px 16px;
+            border: none;
+            border-radius: var(--radius-pill);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #005AC1, #0047A8);
+            color: var(--md-sys-color-on-primary);
+            box-shadow: 0 4px 12px rgba(0, 90, 193, 0.35);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 20px rgba(0, 90, 193, 0.45);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--md-sys-color-surface-variant);
+            color: var(--md-sys-color-on-surface-variant);
+        }
+
+        .btn-secondary:hover {
+            background: #D0D2DC;
+            transform: translateY(-2px);
+        }
+
+        .btn-icon {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* Loading State */
+        .btn-loading {
+            pointer-events: none;
+            opacity: 0.85;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #FFF;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* =========================================
+           TOAST SYSTEM
+           ========================================= */
+        #toast-container {
+            position: fixed;
+            bottom: 20px; 
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+            pointer-events: none;
+            width: 100%;
+            max-width: 90vw;
+        }
+
+        .toast {
+            background: rgba(30, 30, 30, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            color: #FFF;
+            padding: 12px 24px;
+            border-radius: var(--radius-pill);
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            animation: toastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            max-width: 100%;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .toast.hide {
+            animation: toastOut 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .toast-success { background: rgba(46, 125, 50, 0.95); }
+        .toast-error { background: rgba(186, 26, 26, 0.95); }
+        .toast-info { background: rgba(30, 30, 30, 0.95); }
+
+        @keyframes toastIn {
+            from { transform: translateY(40px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes toastOut {
+            from { transform: translateY(0); opacity: 1; }
+            to { transform: translateY(40px); opacity: 0; }
+        }
+
+        /* =========================================
+           MODAL DIALOG
+           ========================================= */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: var(--md-sys-color-surface);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            width: 90%;
+            max-width: 360px;
+            box-shadow: var(--shadow-3);
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .modal-text {
+            font-size: 14px;
+            color: var(--md-sys-color-on-surface-variant);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius-pill);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .modal-btn-cancel {
+            background: transparent;
+            color: var(--md-sys-color-primary);
+        }
+        .modal-btn-cancel:hover { background: rgba(0, 90, 193, 0.1); }
+
+        .modal-btn-confirm {
+            background: var(--md-sys-color-error);
+            color: white;
+        }
+        .modal-btn-confirm:hover { background: #A01515; transform: translateY(-2px); }
+
+        /* =========================================
+           ANIMATIONS
+           ========================================= */
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #C4C6CF; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A4A6AF; }
+
+    </style>
+</head>
+<body>
+
+    <!-- Background Blobs -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <header>
+        <div class="logo-container">
+            <svg class="logo-svg" viewBox="0 0 24 24">
+                <path d="M12 2L2 7l10 5 10-5-10-5zm0 13.2L4.8 11.6 2 13l10 5 10-5-2.8-1.4L12 15.2zm0 4L4.8 15.6 2 17l10 5 10-5-2.8-1.4L12 19.2z"/>
+            </svg>
+        </div>
+        <h1>Android Manifest Checker</h1>
+        <div class="subtitle">Auto Detect • Auto Fix • No Duplicate</div>
+    </header>
+
+    <main>
+        <!-- Card 1: Input -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">
+                    <svg style="width: 20px; height: 20px;" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                    </svg>
+                </div>
+                <span class="card-title">Manifest Input</span>
+            </div>
+            
+            <div class="editor-wrapper">
+                <textarea id="inputEditor" placeholder="Paste your AndroidManifest.xml here..." spellcheck="false"></textarea>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" id="btnPaste">
+                    <svg class="btn-icon" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                    Paste
+                </button>
+                <button class="btn btn-secondary" id="btnClear">
+                    <svg class="btn-icon" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                    Clear
+                </button>
+                <button class="btn btn-primary" id="btnGenerate">
+                    <svg class="btn-icon" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+                    Generate
+                </button>
+            </div>
+        </div>
+
+        <!-- Card 2: Output (Initially Hidden) -->
+        <div class="card card-output-hidden" id="outputCard">
+            <div class="card-header">
+                <div class="card-icon">
+                    <svg style="width: 20px; height: 20px;" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                    </svg>
+                </div>
+                <span class="card-title">Modified Manifest</span>
+            </div>
+
+            <div class="editor-wrapper">
+                <textarea id="outputEditor" readonly placeholder="Fixed AndroidManifest.xml will appear here..." spellcheck="false"></textarea>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" id="btnCopy">
+                    <svg class="btn-icon" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                    Copy
+                </button>
+                <button class="btn btn-primary" id="btnDownload">
+                    <svg class="btn-icon" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                    Download
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Custom Modal Dialog -->
+    <div class="modal-overlay" id="customModal">
+        <div class="modal-card">
+            <div class="modal-title">Clear Editor?</div>
+            <div class="modal-text">Are you sure you want to clear the input? This action cannot be undone.</div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-cancel" id="modalCancel">Cancel</button>
+                <button class="modal-btn modal-btn-confirm" id="modalConfirm">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================
+        // DOM ELEMENTS
+        // =========================================
+        const inputEditor = document.getElementById('inputEditor');
+        const outputEditor = document.getElementById('outputEditor');
+        const outputCard = document.getElementById('outputCard');
+        const btnGenerate = document.getElementById('btnGenerate');
+        const btnClear = document.getElementById('btnClear');
+        const btnPaste = document.getElementById('btnPaste');
+        const btnCopy = document.getElementById('btnCopy');
+        const btnDownload = document.getElementById('btnDownload');
+        const toastContainer = document.getElementById('toast-container');
+        const customModal = document.getElementById('customModal');
+        const modalCancel = document.getElementById('modalCancel');
+        const modalConfirm = document.getElementById('modalConfirm');
+
+        // Required Permissions Array
+        const REQUIRED_PERMISSIONS = [
+            'android.permission.INTERNET',
+            'android.permission.ACCESS_NETWORK_STATE'
+        ];
+
+        // =========================================
+        // CLIPBOARD HELPER (100% Default & Universal)
+        // Uses legacy fallback methods to bypass all browser permissions
+        // =========================================
+        
+        async function copyTextToClipboard(text) {
+            try {
+                // 1. Try modern API first
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                }
+            } catch (err) {
+                console.warn('Modern clipboard failed, using fallback.');
+            }
+            
+            // 2. Universal Fallback (Works on HTTP, File://, etc.)
+            try {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";
+                textArea.style.top = "-999999px";
+                textArea.style.left = "-999999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                const successful = document.execCommand('copy');
+                document.body.removeChild(textArea);
+                return successful;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        async function getTextFromClipboard() {
+            try {
+                // 1. Try modern API first
+                if (navigator.clipboard && window.isSecureContext) {
+                    return await navigator.clipboard.readText();
+                }
+            } catch (err) {
+                console.warn('Modern clipboard read failed. Using prompt fallback.');
+            }
+            
+            // 2. Universal Fallback (Prompts user to paste, bypasses all permission blocks)
+            return new Promise((resolve) => {
+                const text = prompt("Please paste your XML here (Ctrl+V):");
+                resolve(text || "");
+            });
+        }
+
+        // =========================================
+        // TOAST SYSTEM
+        // =========================================
+        function showToast(message, type = 'info', duration = 3000) {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            let iconSvg = '';
+            if (type === 'success') {
+                iconSvg = '<svg style="width:20px;height:20px;" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+            } else if (type === 'error') {
+                iconSvg = '<svg style="width:20px;height:20px;" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>';
+            } else {
+                iconSvg = '<svg style="width:20px;height:20px;" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>';
+            }
+
+            toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('hide');
+                toast.addEventListener('animationend', () => toast.remove());
+            }, duration);
+        }
+
+        // =========================================
+        // MODAL DIALOG SYSTEM
+        // =========================================
+        function showModal() {
+            customModal.classList.add('active');
+        }
+
+        function hideModal() {
+            customModal.classList.remove('active');
+        }
+
+        modalCancel.addEventListener('click', hideModal);
+        modalConfirm.addEventListener('click', () => {
+            inputEditor.value = '';
+            hideModal();
+            showToast('Editor Cleared', 'info');
+        });
+
+        customModal.addEventListener('click', (e) => {
+            if (e.target === customModal) hideModal();
+        });
+
+        // =========================================
+        // BUTTON EVENT LISTENERS
+        // =========================================
+        
+        // Paste Button Logic
+        btnPaste.addEventListener('click', async () => {
+            const text = await getTextFromClipboard();
+            if (text) {
+                inputEditor.value = text;
+                showToast('Pasted from Clipboard', 'success');
+            } else {
+                showToast('Clipboard is Empty', 'info');
+            }
+        });
+
+        // Clear Button Logic
+        btnClear.addEventListener('click', () => {
+            if (inputEditor.value.trim() === '') {
+                showToast('Editor is Already Empty', 'info');
+                return;
+            }
+            showModal();
+        });
+
+        // Copy Button Logic
+        btnCopy.addEventListener('click', async () => {
+            const text = outputEditor.value;
+            if (!text) {
+                showToast('Nothing to Copy', 'error');
+                return;
+            }
+            const success = await copyTextToClipboard(text);
+            if (success) {
+                showToast('Copied Successfully', 'success');
+            } else {
+                showToast('Copy Failed', 'error');
+            }
+        });
+
+        // Download Button Logic
+        btnDownload.addEventListener('click', () => {
+            const text = outputEditor.value;
+            if (!text) {
+                showToast('Nothing to Download', 'error');
+                return;
+            }
+            const blob = new Blob([text], { type: 'text/xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'AndroidManifest.xml';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Download Started', 'success');
+        });
+
+        // =========================================
+        // CORE LOGIC: XML PARSER & FIXER
+        // =========================================
+
+        function hasPermission(xmlString, permissionName) {
+            const escapedPermission = permissionName.replace(/\./g, '\\.');
+            const regex = new RegExp(
+                `<uses-permission\\s+[^>]*android:name\\s*=\\s*["']${escapedPermission}["'][^>]*>`,
+                'i'
+            );
+            return regex.test(xmlString);
+        }
+
+        function createPermissionTag(permissionName, indent) {
+            return `${indent}<uses-permission android:name="${permissionName}" />`;
+        }
+
+        function processManifest(xmlText) {
+            let missingPermissions = [];
+            
+            REQUIRED_PERMISSIONS.forEach(perm => {
+                if (!hasPermission(xmlText, perm)) {
+                    missingPermissions.push(perm);
+                }
+            });
+
+            if (missingPermissions.length === 0) {
+                return {
+                    xml: xmlText,
+                    status: 'already_exists'
+                };
+            }
+
+            const appTagRegex = /(\s*)(<application[\s>])/i;
+            const match = xmlText.match(appTagRegex);
+
+            if (match) {
+                const indent = match[1]; 
+                const appTag = match[2];
+                
+                const permTags = missingPermissions
+                    .map(perm => createPermissionTag(perm, indent))
+                    .join('\n');
+                
+                const newXml = xmlText.replace(appTagRegex, `${indent}${permTags}\n${indent}${appTag}`);
+                
+                return {
+                    xml: newXml,
+                    status: 'added',
+                    count: missingPermissions.length
+                };
+            } else {
+                const manifestTagRegex = /(<manifest[^>]*>)/i;
+                const manifestMatch = xmlText.match(manifestTagRegex);
+                
+                if (manifestMatch) {
+                    const manifestTag = manifestMatch[1];
+                    const permTags = missingPermissions
+                        .map(perm => `\n    <uses-permission android:name="${perm}" />`)
+                        .join('');
+                    
+                    const newXml = xmlText.replace(manifestTag, `${manifestTag}${permTags}`);
+                    return {
+                        xml: newXml,
+                        status: 'added',
+                        count: missingPermissions.length
+                    };
+                } else {
+                    throw new Error("Invalid structure");
+                }
+            }
+        }
+
+        // =========================================
+        // GENERATE BUTTON HANDLER
+        // =========================================
+        btnGenerate.addEventListener('click', async () => {
+            const xmlInput = inputEditor.value.trim();
+
+            if (!xmlInput) {
+                showToast('Paste AndroidManifest.xml first.', 'error');
+                return;
+            }
+
+            if (!/<manifest[\s>]/i.test(xmlInput)) {
+                showToast('Invalid AndroidManifest.xml', 'error');
+                return;
+            }
+
+            try {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(xmlInput, "text/xml");
+                const errorNode = doc.querySelector("parsererror");
+                if (errorNode) {
+                    showToast('Malformed XML. Please check syntax.', 'error');
+                    return;
+                }
+            } catch (e) {
+                showToast('Malformed XML Error.', 'error');
+                return;
+            }
+
+            // PROCESSING ANIMATION
+            const originalBtnContent = btnGenerate.innerHTML;
+            btnGenerate.classList.add('btn-loading');
+            btnGenerate.innerHTML = `<div class="spinner"></div> Checking Permissions...`;
+            
+            await new Promise(r => setTimeout(r, 800)); // Simulate checking
+
+            btnGenerate.innerHTML = `<div class="spinner"></div> Generating Manifest...`;
+            
+            await new Promise(r => setTimeout(r, 600)); // Simulate generating
+
+            try {
+                const result = processManifest(xmlInput);
+                outputEditor.value = result.xml;
+
+                btnGenerate.innerHTML = `Completed`;
+                await new Promise(r => setTimeout(r, 400));
+
+                // Show the output card with animation
+                outputCard.classList.remove('card-output-hidden');
+                outputCard.classList.add('card-output-visible');
+
+                if (result.status === 'already_exists') {
+                    showToast('Permissions Already Exist', 'success');
+                } else if (result.status === 'added') {
+                    showToast(`Permissions Added Successfully`, 'success');
+                }
+
+                // Smooth scroll to output card on smaller screens
+                if (window.innerWidth < 1024) {
+                    setTimeout(() => {
+                        outputCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 100);
+                }
+
+            } catch (error) {
+                showToast('Error Processing Manifest', 'error');
+            } finally {
+                btnGenerate.classList.remove('btn-loading');
+                btnGenerate.innerHTML = originalBtnContent;
+            }
+        });
+
+    </script>
+</body>
+</html>
